@@ -35,7 +35,7 @@ class SupabaseStorageService {
           print('   Rol: ${context.userRole}');
           print('   Intentando subir archivo usando contexto de usuario...');
           print('   NOTA: Esto requiere que las políticas RLS estén configuradas para autenticación personalizada');
-          print('   Si falla, ejecuta: supabase_storage_policies_custom_auth.sql');
+          print('   Si falla, ejecuta: database/supabase_storage_policies_custom_auth.sql');
         }
       } else {
         print('🔓 Subiendo archivo sin requerir autenticación (registro público)');
@@ -87,7 +87,7 @@ class SupabaseStorageService {
       print('   Tipo de error: ${e.runtimeType}');
       if (e.toString().contains('row-level security')) {
         print('⚠️ Error de RLS - Verifica que las políticas estén configuradas correctamente');
-        print('   Para registro de instituciones, ejecuta supabase_storage_policies_fix.sql');
+        print('   Para registro de instituciones, ejecuta database/supabase_storage_policies_fix.sql');
       }
       return null;
     }

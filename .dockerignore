@@ -27,7 +27,7 @@ Thumbs.db
 # Documentation (excepto README principal)
 *.md
 !README.md
-!README_DOCKER.md
+docs/
 
 # Node modules (si hay)
 node_modules/

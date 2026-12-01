@@ -1,163 +1,125 @@
-# 🎓 Certiblock - Plataforma Multi-Tenant de Certificados Académicos con Blockchain
+# Certiblock
 
-## 📋 Descripción
+**Plataforma multi-tenant para emitir y verificar certificados académicos con blockchain.**
 
-Certiblock es una plataforma innovadora multi-tenant que permite a instituciones académicas registrar y validar certificados académicos a través de la tecnología Blockchain, garantizando seguridad, trazabilidad y autenticidad en el proceso de emisión de títulos y certificados educativos.
+Las instituciones emiten certificados desde la app; el hash de cada certificado se registra en un contrato inteligente en **Polygon**, de modo que cualquier persona puede comprobar su autenticidad escaneando un código QR, sin depender de la institución ni de una base de datos que pueda alterarse.
 
-## ✨ Características Principales
+Proyecto de grado desarrollado con **Flutter** (web y móvil), **Supabase**, **Firebase** y **Solidity**.
 
-- 🏢 **Multi-Tenant**: Soporte para múltiples instituciones académicas
-- 🔐 **Autenticación Segura**: Sistema de login con Firebase Auth
-- 👥 **Múltiples Roles**: Super Admin, Admin de Institución, Emisores, Estudiantes
-- 📧 **Verificación por Email**: Códigos de verificación para nuevos registros
-- 🌐 **Multiplataforma**: Aplicación Flutter para Web, iOS y Android
-- 🔒 **Base de Datos Segura**: Firestore con reglas de seguridad y aislamiento por institución
-- 📱 **Diseño Responsivo**: Adaptable a diferentes tamaños de pantalla
-- 🎨 **Personalización**: Cada institución puede personalizar su marca y configuración
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
+![Solidity](https://img.shields.io/badge/Solidity-363636?logo=solidity&logoColor=white)
+![Polygon](https://img.shields.io/badge/Polygon-7B3FE4?logo=polygon&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-FFCA28?logo=firebase&logoColor=black)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-## 🚀 Tecnologías Utilizadas
+<!--
+## Capturas
 
-- **Frontend**: Flutter 3.1+
-- **Backend**: Firebase (Auth, Firestore, Storage)
-- **Autenticación**: Firebase Authentication
-- **Base de Datos**: Cloud Firestore
-- **Almacenamiento**: Firebase Storage
-- **Email**: EmailJS para verificación
-- **Plataformas**: Web, iOS, Android, Windows, macOS, Linux
+Coloca las imágenes en docs/capturas/ y descomenta este bloque.
 
-## 📱 Capturas de Pantalla
+| Validación pública | Panel de la institución |
+|---|---|
+| ![Validación](docs/capturas/validacion.png) | ![Panel](docs/capturas/panel-institucion.png) |
 
-*[Aquí puedes agregar capturas de pantalla de tu aplicación]*
+| Emisión de certificados | Certificado del estudiante |
+|---|---|
+| ![Emisión](docs/capturas/emision.png) | ![Certificado](docs/capturas/certificado.png) |
+-->
 
-## 🛠️ Instalación y Configuración
+## El problema
 
-### 📚 Documentación Completa
+La falsificación de títulos y certificados es difícil de detectar: verificar un documento suele requerir contactar a la institución que lo emitió. Certiblock registra una huella criptográfica (hash) de cada certificado en una blockchain pública, donde no puede modificarse ni borrarse, y permite verificarlo en segundos.
 
-Para instalar el proyecto en una nueva laptop, consulta la documentación completa:
+## Funcionalidades
 
-- **🚀 [GUIA_INSTALACION_COMPLETA.md](GUIA_INSTALACION_COMPLETA.md)** - Guía completa paso a paso con toda la información necesaria
-- **⚡ [RESUMEN_RAPIDO_INSTALACION.md](RESUMEN_RAPIDO_INSTALACION.md)** - Resumen rápido para instalación rápida
-- **🔐 [CONFIGURACIONES_CREDENCIALES.md](CONFIGURACIONES_CREDENCIALES.md)** - Todas las credenciales y configuraciones
-- **✅ [CHECKLIST_PRE_FORMATEO.md](CHECKLIST_PRE_FORMATEO.md)** - Checklist antes de formatear/subir a Git
+- **Multi-tenant:** varias instituciones conviven en la misma plataforma con sus datos aislados, su marca y su página pública personalizable.
+- **Roles:** Super Admin, Administrador de institución, Emisor y Estudiante, cada uno con su propio panel.
+- **Emisión de certificados:** individual o masiva, con importación de estudiantes desde CSV.
+- **Plantillas PDF:** editor de plantillas (básico y avanzado) para el diseño de los certificados.
+- **Registro en blockchain:** el hash SHA-256 del certificado se guarda en Polygon, también por lotes para abaratar costos.
+- **Verificación pública con QR:** cualquiera puede validar un certificado sin iniciar sesión.
+- **Revocación:** un certificado puede revocarse en la cadena, y la verificación lo refleja.
+- **Reportes y estadísticas** por institución y a nivel de sistema.
+- **Seguridad:** contraseñas con bcrypt, contraseñas temporales con cambio obligatorio y recuperación por código.
 
-### Prerrequisitos
+## Arquitectura
 
-- Flutter SDK 3.1.0 o superior
-- Dart SDK
-- Node.js >= 16.0.0 (para Hardhat y contratos inteligentes)
-- Git
-- Cuenta de Firebase
-- Cuenta de Supabase
-- Cuenta de EmailJS (para verificación por email)
+```mermaid
+flowchart LR
+    U[Usuarios<br/>web · Android · iOS] --> APP[App Flutter<br/>presentación · lógica · persistencia]
+    APP --> SB[(Supabase<br/>PostgreSQL + Storage)]
+    APP --> FB[(Firebase<br/>Firestore)]
+    APP -- web3dart --> SC[Contrato CertificateRegistry<br/>Polygon]
+    V[Verificador externo] -- escanea QR --> APP
+```
 
-### Pasos de Instalación Rápida
+La app sigue una arquitectura en capas (presentación, lógica de negocio y persistencia). Los datos de usuarios, instituciones y certificados viven en Supabase (con algunos módulos aún en Firestore), y solo el hash de cada certificado va a la blockchain.
 
-1. **Clonar el repositorio**
-   ```bash
-   git clone [URL_DEL_REPOSITORIO]
-   cd frontend_app
-   ```
+### Contrato inteligente
 
-2. **Instalar dependencias**
-   ```bash
-   flutter pub get
-   npm install
-   ```
+[`contracts/CertificateRegistry.sol`](contracts/CertificateRegistry.sol) expone:
 
-3. **Configurar servicios**
-   - Ver `GUIA_INSTALACION_COMPLETA.md` para configuración detallada
-   - Credenciales documentadas en `CONFIGURACIONES_CREDENCIALES.md`
+| Función | Descripción |
+|---|---|
+| `issueCertificate` | Registra el hash de un certificado |
+| `issueCertificatesBatch` | Registra varios certificados en una sola transacción |
+| `verifyCertificate` | Indica si un hash existe y si sigue vigente |
+| `revokeCertificate` | Revoca un certificado (solo administradores) |
+| `getCertificate` / `getTotalCertificates` | Consultas de lectura |
 
-4. **Ejecutar la aplicación**
-   ```bash
-   flutter run -d chrome
-   ```
+## Stack
 
-**⚠️ IMPORTANTE:** Para una instalación completa y sin problemas, sigue la guía completa en `GUIA_INSTALACION_COMPLETA.md`
+| Capa | Tecnología |
+|---|---|
+| Frontend | Flutter / Dart (web, Android, iOS, escritorio) |
+| Backend y datos | Supabase (PostgreSQL, Storage), Firebase (Firestore, Auth, Storage) |
+| Blockchain | Solidity 0.8, Polygon, web3dart, Hardhat |
+| Documentos | `pdf`, `qr_flutter`, `csv` |
+| Despliegue | Docker + Nginx |
 
-## 📁 Estructura del Proyecto
+## Cómo ejecutarlo
+
+**Requisitos:** Flutter SDK 3.1+, Node.js 16+ (solo para los contratos), cuentas de Supabase y Firebase.
+
+```bash
+git clone https://github.com/Andres4532/Certiblok-certificados-blockchain.git
+cd Certiblok-certificados-blockchain
+
+flutter pub get
+npm install          # dependencias de Hardhat (contratos)
+
+flutter run -d chrome
+```
+
+Con Docker:
+
+```bash
+docker compose up --build
+```
+
+La configuración completa (Supabase, Firebase, wallet y despliegue del contrato) está en la [guía de instalación](docs/instalacion/GUIA_INSTALACION_COMPLETA.md).
+
+## Estructura del repositorio
 
 ```
 lib/
-├── main.dart                 # Punto de entrada de la aplicación
-├── firebase_options.dart     # Configuración de Firebase
-├── screens/                  # Pantallas de la aplicación
-│   ├── main_menu.dart       # Menú principal
-│   ├── login_screen.dart    # Pantalla de login
-│   ├── register_student.dart # Registro de estudiantes
-│   └── ...
-├── services/                 # Servicios de la aplicación
-│   └── auth_service.dart    # Servicio de autenticación
-└── header/                   # Componentes de header personalizados
-    ├── HeaderHome.dart      # Header principal
-    └── ...
+├── screens/        # Pantallas por rol: admin, emisor, student, institution, public...
+├── services/       # Supabase, blockchain (web3dart) y adaptadores
+├── models/         # Modelos de datos
+└── widgets/        # Componentes reutilizables
+contracts/          # Contrato Solidity (CertificateRegistry)
+database/           # Scripts SQL de Supabase (migraciones, políticas de Storage, consultas)
+docs/
+├── instalacion/    # Instalación y configuración
+├── blockchain/     # Wallet, red Polygon y despliegue del contrato
+├── docker/         # Despliegue con Docker
+├── proyecto/       # Documentación del proyecto de grado
+└── diagramas/      # Modelo de base de datos
+scripts/            # Scripts de Docker, pruebas de estrés y desarrollo
 ```
 
-## 🔧 Configuración de Firebase
+## Autor
 
-### Reglas de Firestore
-
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /students/{studentId} {
-      allow read, write: if request.auth != null;
-    }
-  }
-}
-```
-
-## 🚀 Despliegue
-
-### Web
-```bash
-flutter build web
-flutter deploy
-```
-
-### Android
-```bash
-flutter build apk --release
-```
-
-### iOS
-```bash
-flutter build ios --release
-```
-
-## 🤝 Contribución
-
-1. Fork el proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
-
-## 📄 Licencia
-
-Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más detalles.
-
-## 👨‍💻 Autor
-
-**Tu Nombre** - [Tu Email]
-
-## 🙏 Agradecimientos
-
-- Flutter Team por el framework
-- Firebase por la infraestructura backend
-- EmailJS por el servicio de email
-- Comunidad Flutter por el soporte
-
-## 📞 Contacto
-
-- **Email**: [tu-email@ejemplo.com]
-- **LinkedIn**: [tu-linkedin]
-- **GitHub**: [tu-github]
-
----
-
-⭐ **Si este proyecto te gusta, dale una estrella en GitHub!**
+[@Andres4532](https://github.com/Andres4532)
