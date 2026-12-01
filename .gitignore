@@ -90,3 +90,6 @@ yarn-error.log*
 # Temporary files
 *.tmp
 *.temp
+
+# Node / Hardhat
+node_modules/
